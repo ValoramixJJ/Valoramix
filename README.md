@@ -1,192 +1,101 @@
-# Visualisation Sankey - Valorisation des Matières Textiles
+# SANKEY_TEST
 
-## Description
-Ce projet est un prototype de visualisation interactive de type Sankey pour suivre le flux de valorisation des matières textiles. Il permet de visualiser les différents parcours de valorisation d'un lot de textile, avec la possibilité de voir différentes dimensions (matière, format, couleur) à travers les étapes de traitement.
+Prototype complet pour la visualisation et l’édition des flux textile valorisés (diagrammes Sankey, gestion des lots, intégration Bubble) avec une interface Next.js et des modules historiques autonomes.
 
-## Structure Technique
+## Prérequis
 
-### Technologies Utilisées
-- HTML5
-- CSS3
-- JavaScript (Vanilla)
-- D3.js (pour la visualisation Sankey)
+- Node.js 20+
+- npm 10+ (le dépôt utilise `package-lock.json`)
+- Accès aux APIs Bubble associées (lots, scénarios, teams, techs)
 
-### Architecture
-Le projet est conçu pour être léger et facilement intégrable dans d'autres applications (notamment Bubble). Il se compose de :
-- Un fichier HTML principal
-- Un fichier CSS pour le style
-- Un fichier JavaScript pour la logique
-- Un fichier JSON pour les données
+## Installation
 
-### Structure des Données
-Le format JSON suit cette structure :
-```json
-{
-  "nodes": [
-    {
-      "id": "string",
-      "name": "string",
-      "type": "string" // étape ou dimension
-    }
-  ],
-  "links": [
-    {
-      "source": "string", // id du nœud source
-      "target": "string", // id du nœud cible
-      "value": number,    // valeur en kg
-      "percentage": number // pourcentage
-    }
-  ],
-  "dimensions": {
-    "matiere": {
-      "name": "Matière",
-      "values": ["coton", "polyester", ...]
-    },
-    "format": {
-      "name": "Format",
-      "values": ["vêtements", "chutes", ...]
-    },
-    "couleur": {
-      "name": "Couleur",
-      "values": ["bleu", "rouge", ...]
-    }
-  }
-}
+```bash
+npm install
 ```
 
-### Fonctionnalités
-1. **Visualisation Sankey Horizontale**
-   - Représentation des flux de matière entre les différentes étapes
-   - Adaptation responsive à la taille du conteneur
+## Scripts utiles
 
-2. **Dimensions Multiples**
-   - Possibilité de basculer entre différentes dimensions (matière, format, couleur)
-   - Chaque dimension est représentée comme une stackbar dans les nœuds
+| Commande                            | Rôle                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                       | Lance le serveur Next.js en mode dev (Turbopack).                                                                     |
+| `npm run build:translations`        | Génère `public/i18n-config.js` à partir de `src/lib/translations.js`. À exécuter à chaque ajout/modif de traductions. |
+| `npm run build`                     | Génère les traductions puis build Next.js (`.next/`).                                                                 |
+| `npm run start`                     | Démarre l’appli en mode production.                                                                                   |
+| `npm run lint` / `npm run lint:fix` | Vérification ESLint (tailwind / shadcn standards).                                                                    |
+| `npm run type-check`                | Vérification TypeScript.                                                                                              |
+| `npm run check`                     | Lint + type-check (hook `prebuild`).                                                                                  |
+| `npm run prepare`                   | Active Husky (post-install).                                                                                          |
 
-3. **Interactivité**
-   - Clic sur les éléments pour afficher :
-     - Pourcentage de valorisation
-     - Quantité en kg
-   - Tooltips informatifs
+> Husky exécute `eslint --fix` sur `.ts/.tsx/.js/.jsx` et `prettier --write` sur `.json/.css/.md/.html` via `lint-staged`.
 
-4. **Responsive Design**
-   - Adaptation automatique à la taille du conteneur
-   - Optimisé pour l'intégration dans Bubble
+## Architecture
 
-## Intégration
-Le diagramme est conçu pour être facilement intégrable dans d'autres applications, notamment Bubble. Il suffit d'inclure les fichiers nécessaires et d'initialiser le diagramme avec les données appropriées.
-
-## Développement
-Pour modifier ou étendre le projet :
-1. Modifier le fichier JSON pour mettre à jour les données
-2. Ajuster le CSS pour personnaliser l'apparence
-3. Modifier le JavaScript pour ajouter de nouvelles fonctionnalités
-
-## Limitations Actuelles
-- Version prototype avec fonctionnalités de base
-- Optimisé pour les petits à moyens volumes de données
-- Nécessite une structure de données spécifique 
-
-## Système de transformations dynamiques (scénario Sankey)
-
-### Principe général du parsing (logique actuelle)
-
-- **Chaque transformation** du tableau `transformations` découpe sa part dans le lot initial (toutes dimensions confondues).
-- **Tous les paths partent du lot initial** : chaque sélection crée un nœud et un lien depuis le lot initial.
-- **Le "reste"** est ce qui n'a pas été sélectionné dans aucune transformation (toutes dimensions confondues), et il est ajouté à la fin comme un nœud supplémentaire.
-- **Aucune logique séquentielle ni croisée** : chaque sélection est indépendante, il n'y a pas d'enchaînement ni d'intersection entre les sélections.
-- **Les sous-scenarios (`scenario`) et les `coproduct_transformations` ne sont pas encore gérés** dans le parsing actuel.
-
-#### Exemple de scénario
-```js
-const scenario = {
-  transformations: [
-    {
-      type: 'selectFirstLevel',
-      dimension: 'format',
-      keys: ['Chaussures et bottes'],
-      scenario: {}
-    },
-    {
-      type: 'selectFirstLevel',
-      dimension: 'matiere',
-      keys: ['100% coton'],
-      scenario: {}
-    }
-  ],
-  coproduct_transformations: []
-};
+```
+SANKEY_TEST/
+├─ src/app/                # Interface Next.js (Lots, Sankey, Data, Tests API)
+├─ src/components/ui/      # Composants shadcn/Tailwind partagés
+├─ src/data/               # Lots/scénarios/teams d’exemple + langues disponibles
+├─ src/lib/translations.js # Dictionnaire centralisé i18n → généré vers /public
+├─ public/
+│  ├─ sankey/              # Module historique d3-sankey (standalone)
+│  ├─ lot/                 # Visualisation lots autonome
+│  ├─ data/                # Données statiques, mapping couleurs, etc.
+│  ├─ styles/tailwind.css  # Copie post-build du CSS Next.js (script copy-tailwind)
+│  └─ config/dimensions.js # Définition des dimensions (à réutiliser, pas de hardcode)
+├─ scripts/                # Génération i18n, copie Tailwind, fix chemins
+├─ DOC/                    # Documentation interne détaillée (Sankey, transfos dynamiques…)
+├─ TODO.md                 # Backlog fonctionnel
+└─ README.md               # Ce fichier
 ```
 
-#### Résultat attendu dans le Sankey
-- 1 nœud "Lot initial" à gauche
-- 1 path pour la sélection "format: Chaussures et bottes"
-- 1 path pour la sélection "matiere: 100% coton"
-- 1 path "Reste" pour tout ce qui n'a pas été sélectionné
+### Interface Next.js
 
-#### Différence avec un parsing séquentiel ou croisé
-- **Séquentiel** : chaque transformation s'applique sur le reste du lot précédent (ce n'est PAS le cas ici)
-- **Croisé** : chaque path correspond à une combinaison de sélections sur plusieurs dimensions (ce n'est PAS le cas ici)
-- **Ici** : chaque sélection découpe sa part dans le lot initial, indépendamment des autres, puis le reste est ajouté à la fin.
+- Page d’accueil (`/`) : navigation vers Lots, Sankey, Tests API, Données.
+- `/lots` : wrapper iframe sur `public/lot/index.html` avec sélection lot/langue et mode `isEditable`. Écoute des messages `IFRAME_HEIGHT`.
+- `/sankey` : wrapper iframe sur `public/sankey/index.html` avec sélection scénario/lot/team/langue, mode `isEditable`, gestion dynamique de la hauteur et écoute des messages Bubble (`showLotDetails` etc.).
+- `/api_test` : utilitaire interne pour tester les appels Bubble.
+- `/data` : visualisation des données de référence.
 
-### Principe
-Le Sankey peut être généré dynamiquement à partir d'un lot de départ (distribution initiale sur 1000 kg) et d'un **scénario** arborescent de transformations. Chaque transformation modifie la répartition d'une dimension (format, matière, couleur, qualité, etc.) et génère un ou plusieurs nouveaux lots. Le Sankey affiche tous les lots intermédiaires, chaque transformation créant un nouveau nœud et un lien dans le diagramme.
+Toutes les pages utilisent `AppNavbar`, les composants Radix/shadcn (`Select`, `Card`, `Button`…) et Tailwind.
 
-### Nouvelle structure du scénario
+### Modules historiques (`public/sankey`, `public/lot`)
 
-Un scénario est un objet avec deux propriétés :
-- `transformations` : tableau de transformations principales (sélections)
-- `coproduct_transformations` : tableau de transformations appliquées au "reste" (coproduit)
+- Autonomes (HTML/CSS/JS vanilla, d3-sankey v0.12.3).
+- Chargés depuis les pages Next via `<iframe>`.
+- Gestion complète du scénario : transformations imbriquées, coproduits, calculs de coûts avec versioning des techs, filtrage multi-dimensions, couleurs dynamiques synchronisées sur les données réelles.
+- Les dimensions et palettes utilisent `public/config/dimensions.js` et `public/data/color_mappings.js` pour éviter tout hardcode.
+- Documentation détaillée : `DOC/SANKEY.md`, `DOC/dynamic_transfos.md`, `DOC/bubble.md`, etc.
 
-Chaque transformation est un objet :
-- `transform` : { type, dimension, keys } (type = "select", dimension = nom de la dimension, keys = valeurs sélectionnées)
-- `scenario` : (optionnel) sous-scénario imbriqué, même structure (objet avec transformations/coproduct_transformations)
+### Données & intégration Bubble
 
-#### Exemple minimal (vide)
-```js
-const scenario = {
-  transformations: [],
-  coproduct_transformations: []
-};
-```
+- Données d’exemple dans `src/data/*.ts` avec `bubbleId`, `isLive`, etc.
+- Les iframes attendent des APIs Bubble pour charger scénarios, lots, teams, techs et transformations dynamiques. Voir `DOC/*.md` pour les formats d’API (`/api/bubble`, lots, techs, base_data…).
+- Les identifiants Bubble doivent rester invisibles dans l’UI (rappel : bubble IDs transparents).
+- Les transformations dynamiques (`dynamic_transfo`) et `transfo_techs` incluent versioning et recalcul des coûts (`calculateTransformationCosts`).
 
-#### Exemple imbriqué
-```js
-const scenario = {
-  transformations: [
-    {
-      transform: {
-        type: "select",
-        dimension: "format",
-        keys: ["Chaussures et bottes"]
-      },
-      scenario: {
-        transformations: [
-          {
-            transform: {
-              type: "select",
-              dimension: "matiere",
-              keys: ["100% coton"]
-            },
-            scenario: {
-              transformations: [],
-              coproduct_transformations: []
-            }
-          }
-        ],
-        coproduct_transformations: []
-      }
-    }
-  ],
-  coproduct_transformations: [
-    // transformations à appliquer au reste du lot initial
-  ]
-};
-```
+### Internationalisation
 
-- À chaque niveau, tu peux imbriquer autant de sous-scénarios que tu veux.
-- Les transformations du "reste" (coproduit) sont toujours dans le champ `coproduct_transformations`.
-- Cette structure permet de représenter n'importe quel arbre de transformations, avec une logique homogène et facile à parser.
+- Traductions centralisées dans `src/lib/translations.js`.
+- Génération vers `public/i18n-config.js` via `npm run build:translations` (hook `build` automatique).
+- Toujours réutiliser les clés existantes ; ne pas dupliquer les libellés identiques.
 
-### Parsing
-Le parsing du scénario se fait récursivement : à chaque niveau, on applique toutes les transformations principales, puis toutes les transformations du coproduit (reste), en descendant dans les sous-scénarios si présents.
+### Conventions
+
+- Style : Tailwind CSS + composants shadcn (éviter CSS inline ou bespoke).
+- Dimensions : utiliser `dimensions.js`, pas de valeurs codées en dur.
+- Étapes de transformations : rester agnostique (pas de selectors `propreteSelector`, etc.).
+- Textes UI : un seul identifiant i18n par libellé.
+- Nettoyage : supprimer tout code mort, éviter les duplications.
+- Popups : style cohérent (shadow, pas overlay full width) en s’appuyant sur les classes communes.
+- Bubble IDs : ne jamais les afficher dans les dropdowns.
+- Tests manuels recommandés : vérifier la génération des traductions, le resize des iframes, la synchro des coûts après mise à jour des techs.
+
+## Documentation complémentaire
+
+- `DOC/SANKEY.md` : architecture complète du Sankey, nouveautés 2025, règles d’intégration Bubble, calculs de coûts.
+- `DOC/dynamic_transfos.md` : structure des transformations dynamiques.
+- `DOC/bubble.md` : formats d’API Bubble.
+- `DOC/path_fix.md`, `DOC/LOT.md`, `DOC/selectBy.md` : cas spécifiques.
+
+Consulter `TODO.md` pour la roadmap (transfos dynamiques, sauvegarde des lots intermédiaires, édition inline des pourcentages, etc.).

@@ -1,0 +1,60 @@
+{
+  "title": "Délissage de produits complexes",
+  "en_gb": "Complex stuff thing ",
+  "bubble_id": "1756802894015x376315578893467650",
+  "team": "1730809932159x273229509786599420",
+  "step": "preparation",
+  "yield": 60,
+  "loss_percent": 2,
+  "version": 42,
+  "select": {
+    "Pantalons en jean": {
+      "en_gb": "Jeans trousers",
+      "bubble_id": "1751459729422x197483193410519040"
+    },
+    "Autres pantalons, shorts et jupes": {
+      "en_gb": "Other pants, shorts and skirts",
+      "bubble_id": "1751457278848x979760538551320600"
+    },
+    "Vestes, manteaux et costumes": {
+      "en_gb": "Jackets, coats and suits",
+      "bubble_id": "1751463269878x483372285977952260"
+    }
+  },
+  "target": {
+    "format": {
+      "fr_fr": "Morceaux de vêtements et d'étoffe",
+      "en_gb": "Pieces of clothes",
+      "bubble_id": "1756803454596x394867677485596700"
+    },
+    "type": {
+      "fr_fr": "Morceaux",
+      "en_gb": "Pieces",
+      "bubble_id": "1756825856501x400683770434551800"
+    }
+  },
+  "loss": {
+    "format": {
+      "fr_fr": "Résidu",
+      "en_gb": "Residue",
+      "bubble_id": "1756818495747x785209800865087500"
+    },
+    "type": {
+      "fr_fr": "Autre",
+      "en_gb": "Other",
+      "bubble_id": "1751469373650x426320510816092200"
+    }
+  },
+  "coproduct": {
+    "format": {
+      "fr_fr": "Résidu",
+      "en_gb": "Residue",
+      "bubble_id": "1756818495747x785209800865087500"
+    },
+    "type": {
+      "fr_fr": "Bourre fibre <2cm",
+      "en_gb": "Fibre stuffing <2mm",
+      "bubble_id": "1756818534495x159085711275065340"
+    }
+  }
+}
