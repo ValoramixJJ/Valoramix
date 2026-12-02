@@ -443,8 +443,10 @@ export function applyCdc(
 
     for (const i of indices) {
       const constraint = constraints[i];
-      const itemInCurrentLot = itemExistsInLot(
-        currentLot,
+      // Présent dans la partie retenue par le filtre : tient compte du seuil
+      // (ex. Coton >= 95 %), pas seulement de l'existence de l'item.
+      const itemMatchesFilter = itemExistsInLot(
+        result.targetLot,
         dimKey,
         constraint.item,
         hierarchy
@@ -472,7 +474,7 @@ export function applyCdc(
         ).length > 0;
       let constraintAnalysis: 'green' | 'yellow' | 'orange' | 'red';
       if (include) {
-        if (dimensionPresent && itemInCurrentLot) {
+        if (dimensionPresent && itemMatchesFilter) {
           constraintAnalysis = 'green';
           reasonCodeByIndex[i] = 100; // include_present_in_current_lot
         } else if (canViaTranslation || canViaDynamic) {
@@ -494,7 +496,7 @@ export function applyCdc(
           reasonCodeByIndex[i] = 150; // include_non_priority_missing
         }
       } else {
-        if (dimensionPresent && itemInCurrentLot) {
+        if (dimensionPresent && itemMatchesFilter) {
           constraintAnalysis = 'orange';
           reasonCodeByIndex[i] = 200; // exclude_item_still_present
         } else if (dimensionPresent && dimensionPresentInLot) {
