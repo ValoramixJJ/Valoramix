@@ -293,31 +293,57 @@ function canBeSatisfiedByTranslation(
   return dimensionExistsInLot(lot, dimKey, hierarchy);
 }
 
-function canBeSatisfiedByDynamicTransfo(
+/**
+ * Types du lot qui peuvent produire l'item via une transfo dynamique.
+ * Plusieurs transfos peuvent viser la même cible : on les teste toutes.
+ */
+function getDynamicTransfoInputsInLot(
   dimKey: string,
   itemBubbleId: string,
   lot: Lot,
   hierarchy: DimensionHierarchy,
   dynamicRules?: DynamicRule[]
-): boolean {
-  if (!dynamicRules || dynamicRules.length === 0) return false;
+): string[] {
+  if (!dynamicRules || dynamicRules.length === 0) return [];
 
   const normalizedDimKey = normalizeDimensionKey(dimKey, hierarchy);
 
   if (normalizedDimKey !== 'types' && normalizedDimKey !== 'formats') {
-    return false;
+    return [];
   }
 
-  const rule = dynamicRules.find(rule =>
-    normalizedDimKey === 'types'
-      ? rule.outputTypeId === itemBubbleId
-      : rule.outputFormatId === itemBubbleId
-  );
+  // On remonte les chaînes de transfos depuis la cible : un type est
+  // "amont" s'il est l'entrée d'une transfo qui produit la cible, ou
+  // l'entrée d'une transfo qui produit un type déjà amont (A → B → cible).
+  const upstreamTypes = new Set<string>();
+  const queue: string[] = [];
+  const addInputs = (rule: DynamicRule) => {
+    for (const inputTypeId of rule.inputTypeIds) {
+      if (!upstreamTypes.has(inputTypeId)) {
+        upstreamTypes.add(inputTypeId);
+        queue.push(inputTypeId);
+      }
+    }
+  };
 
-  if (!rule) return false;
+  for (const rule of dynamicRules) {
+    const producesTarget =
+      normalizedDimKey === 'types'
+        ? rule.outputTypeId === itemBubbleId
+        : rule.outputFormatId === itemBubbleId;
+    if (producesTarget) addInputs(rule);
+  }
 
-  return rule.inputTypeIds.some(inputTypeId =>
-    itemExistsInLot(lot, 'types', inputTypeId, hierarchy)
+  // Le Set évite de boucler sur les cycles (ex. Chiquette ↔ Broyat).
+  while (queue.length > 0) {
+    const typeId = queue.shift() as string;
+    for (const rule of dynamicRules) {
+      if (rule.outputTypeId === typeId) addInputs(rule);
+    }
+  }
+
+  return [...upstreamTypes].filter(typeId =>
+    itemExistsInLot(lot, 'types', typeId, hierarchy)
   );
 }
 
@@ -368,7 +394,52 @@ export function applyCdc(
       ? selectBy(currentLot, dimKey, itemIds, options, hierarchy)
       : { targetLot: { total: 0 } as Lot, coProductLot: currentLot };
 
-    const nextLot = include ? result.targetLot : result.coProductLot;
+    let nextLot = include ? result.targetLot : result.coProductLot;
+
+    // Inclusion qu'aucun item ne satisfait directement mais qu'une transfo
+    // peut atteindre : on garde la partie du lot transformable au lieu de
+    // passer un lot vide aux dimensions suivantes (sinon elles échouent toutes).
+    if (
+      include &&
+      dimensionPresent &&
+      !itemIds.some(id => itemExistsInLot(currentLot, dimKey, id, hierarchy))
+    ) {
+      const dynamicInputs = new Set<string>();
+      let reachableByTranslation = false;
+      for (const id of itemIds) {
+        if (
+          canBeSatisfiedByTranslation(
+            dimKey,
+            id,
+            currentLot,
+            hierarchy,
+            translationRules
+          )
+        ) {
+          reachableByTranslation = true;
+        }
+        for (const input of getDynamicTransfoInputsInLot(
+          dimKey,
+          id,
+          currentLot,
+          hierarchy,
+          dynamicRules
+        )) {
+          dynamicInputs.add(input);
+        }
+      }
+      if (reachableByTranslation) {
+        nextLot = currentLot;
+      } else if (dynamicInputs.size > 0) {
+        nextLot = selectBy(
+          currentLot,
+          'types',
+          [...dynamicInputs],
+          {},
+          hierarchy
+        ).targetLot;
+      }
+    }
 
     for (const i of indices) {
       const constraint = constraints[i];
@@ -391,13 +462,14 @@ export function applyCdc(
         hierarchy,
         translationRules
       );
-      const canViaDynamic = canBeSatisfiedByDynamicTransfo(
-        dimKey,
-        constraint.item,
-        initialLot,
-        hierarchy,
-        dynamicRules
-      );
+      const canViaDynamic =
+        getDynamicTransfoInputsInLot(
+          dimKey,
+          constraint.item,
+          initialLot,
+          hierarchy,
+          dynamicRules
+        ).length > 0;
       let constraintAnalysis: 'green' | 'yellow' | 'orange' | 'red';
       if (include) {
         if (dimensionPresent && itemInCurrentLot) {
